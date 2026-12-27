@@ -1,0 +1,33 @@
+# --- the game: never in the repository (each player uses their own disc) ---
+*.bin
+*.cue
+*.iso
+*.img
+*.chd
+extracted/
+states/
+*.st
+*.mcd
+ram_*.bin
+
+# --- build output ---
+build/
+dist/
+__pycache__/
+
+# --- development material (reference photos, downloaded models, captures, logs) ---
+*.jpg
+*.jpeg
+*.webp
+*.png
+*.bmp
+*.glb
+*.m4a
+*.mp3
+*.wav
+*.log
+vr_options.ini
+calls.txt
+work/
+textures/
+!suoni/pompata_winchester.wav
