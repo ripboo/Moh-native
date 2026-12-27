@@ -1,5 +1,4 @@
-
-name: Find and Unzip All Zip Files (Keep Original Zips)
+name: Find, Unzip All Zip Files, and Flatten to Root
 
 on:
   workflow_dispatch: # التشغيل يدوي فقط عبر الزر
@@ -15,22 +14,39 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Find and Unzip All Zip Files
+      - name: Find, Unzip, and Flatten Contents to Root
         run: |
           echo "Starting recursive search for all .zip files..."
           
-          # البحث عن أي ملف ينتهي بـ .zip في كافة مجلدات المشروع
+          temp_dir=$(mktemp -d)
+          
           find . -type f -name "*.zip" | while read -r zip_file; do
-            # معرفة المجلد الذي يوجد به ملف الـ zip الحالي
-            dir_path=$(dirname "$zip_file")
-            
             echo "--------------------------------------------------"
             echo "Found zip file: $zip_file"
-            echo "Extracting inside folder: $dir_path"
             
-            # فك الضغط داخل نفس المجلد الحاوي للملف دون مسح الأصل
-            unzip -o "$zip_file" -d "$dir_path"
+            rm -rf "$temp_dir"/*
+            unzip -o "$zip_file" -d "$temp_dir"
+            
+            shopt -s dotglob nullglob
+            items=("$temp_dir"/*)
+            
+            # إذا كان الملف المضغوط يحتوي على مجلد واحد فقط بداخله، ندخل إلى داخله
+            if [ "${#items[@]}" -eq 1 ] && [ -d "${items[0]}" ]; then
+              source_dir="${items[0]}"
+              echo "Detected single wrapper folder: $(basename "$source_dir") -> flattening contents to root"
+            else
+              source_dir="$temp_dir"
+              echo "Copying extracted contents directly to root"
+            fi
+            
+            for item in "$source_dir"/*; do
+              cp -rf "$item" ./
+            done
+            
+            shopt -u dotglob nullglob
           done
+          
+          rm -rf "$temp_dir"
 
       - name: Commit and Push Changes
         run: |
@@ -42,6 +58,6 @@ jobs:
           if git diff --staged --quiet; then
             echo "No new files unzipped or no changes detected."
           else
-            git commit -m "Automated: Unzipped all .zip files without deleting originals"
+            git commit -m "Automated: Unzipped all .zip files and moved inner project files to root"
             git push
           fi
